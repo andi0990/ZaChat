@@ -746,5 +746,168 @@ $("textSend").onclick=async()=>{
 };
 if(me)loadStatus();
 </script>
+<style>
+#menu{display:none;position:fixed;top:58px;right:12px;background:#1e293b;border:1px solid #164e63;border-radius:18px;z-index:25;min-width:230px;padding:10px 0;box-shadow:0 8px 30px rgba(0,0,0,.6)}
+#menu div{padding:15px 22px;font-size:17px;cursor:pointer}
+#menu div:active{background:#0a1128}
+.fullPage{display:none;position:fixed;inset:0;background:#020617;z-index:18;overflow-y:auto;padding-bottom:90px}
+.fullPage .topbar{position:sticky;top:0}
+.row{display:flex;gap:20px;padding:17px 20px;align-items:center;cursor:pointer}
+.row .ic{font-size:23px;width:30px;text-align:center;color:#7dd3fc}
+.row .t{font-size:17px}
+.row .s{color:#94a3b8;font-size:14px;margin-top:3px}
+.greenIc{width:52px;height:52px;border-radius:50%;background:#0891b2;box-shadow:0 0 14px #06b6d4;display:flex;align-items:center;justify-content:center;font-size:24px;flex-shrink:0}
+#profHead{text-align:center;padding:26px 20px 10px}
+#aboutBubble{display:inline-block;background:#1e293b;border:1px solid #164e63;border-radius:22px;padding:10px 18px;margin-bottom:14px;font-size:16px}
+#profHead .avatar{width:150px;height:150px;font-size:60px;margin:0 auto}
+#profHead h2{margin-top:18px;font-size:27px;font-weight:normal}
+#profHead p{color:#94a3b8;margin-top:6px}
+</style>
+<div id="menu">
+<div data-m="group">New group</div>
+<div data-m="broadcast">New broadcast</div>
+<div data-m="linked">Linked devices</div>
+<div data-m="starred">Starred</div>
+<div data-m="readall">Read all</div>
+<div data-m="events">Events</div>
+<div data-m="settings">Settings</div>
+<div data-m="switch">Switch account</div>
+</div>
+<div id="setPage" class="fullPage">
+<div class="topbar"><button class="back" onclick="closePage('setPage')">←</button><div class="name">Settings</div></div>
+<div id="profHead">
+<div id="aboutBubble"></div>
+<div class="avatar" id="setPhoto">?</div>
+<h2 id="setName"></h2>
+<p id="setUser"></p>
+</div>
+<div id="setRows"></div>
+</div>
+<div id="profPage" class="fullPage">
+<div class="topbar"><button class="back" onclick="closePage('profPage')">←</button><div class="name">Profile</div></div>
+<div id="profHead">
+<div class="avatar" id="profPhoto" style="cursor:pointer">?</div>
+</div>
+<div class="pad">
+<div class="setTitle">Name</div><input class="inp" id="pName">
+<div class="setTitle">About</div><input class="inp" id="pAbout">
+<div class="setTitle">Username</div><input class="inp" id="pUser" placeholder="alaji_andi_">
+<div class="setTitle">Phone</div><input class="inp" id="pPhone" placeholder="+234 ...">
+<button class="btn" id="pSave">Save profile</button>
+<div id="pSaved" style="color:#22d3ee;text-align:center"></div>
+</div>
+</div>
+<script>
+function closePage(id){$(id).style.display="none"}
+function openPage(id){$(id).style.display="block"}
+const dots=document.createElement("button");
+dots.className="hbtn";dots.textContent="⋮";dots.style.fontSize="20px";
+document.querySelector("#home header div").appendChild(dots);
+dots.onclick=e=>{e.stopPropagation();$("menu").style.display=$("menu").style.display==="block"?"none":"block"};
+document.addEventListener("click",()=>$("menu").style.display="none");
+document.querySelectorAll("#menu div").forEach(d=>{
+ d.onclick=async()=>{
+  const m=d.dataset.m;
+  if(m==="group"){loadPeople();show("newChat")}
+  else if(m==="settings")openSettingsPage();
+  else if(m==="switch"){await setPresence(false);auth.signOut()}
+  else if(m==="readall"){
+   const s=await db.collection("chats").where("participants","array-contains",me.uid).get();
+   s.forEach(c=>c.ref.update({["unread."+me.uid]:0}).catch(()=>{}));
+   alert("All chats marked as read ✓");
+  }
+  else if(m==="broadcast"){
+   const msg=prompt("Broadcast message to everyone:");
+   if(!msg)return;
+   for(const uid of Object.keys(users)){
+    if(uid===me.uid)continue;
+    const id=[me.uid,uid].sort().join("_");
+    await db.collection("chats").doc(id).set({type:"dm",participants:[me.uid,uid]},{merge:true});
+    await db.collection("chats").doc(id).collection("messages").add({text:msg,from:me.uid,fromName:myData.name||"",readBy:[],time:firebase.firestore.FieldValue.serverTimestamp()});
+    await db.collection("chats").doc(id).update({lastText:msg,lastFrom:me.uid,lastTime:firebase.firestore.FieldValue.serverTimestamp(),["unread."+uid]:firebase.firestore.FieldValue.increment(1)});
+   }
+   alert("Broadcast sent ✓");
+  }
+  else if(m==="linked")alert("Linked devices: open andi0990.github.io/ZaChat on another phone or computer and log in with the same email. That is your linked device.");
+  else if(m==="starred")alert("Starred messages: long-press a message in chat. Coming in the next part.");
+  else if(m==="events"){
+   const ev=prompt("New event name and date:");
+   if(ev){localStorage.setItem("zachatEvent",ev);alert("Event saved: "+ev)}
+  }
+ };
+});
+const topRows=document.createElement("div");
+topRows.innerHTML=
+'<div class="row" id="scGroup"><div class="greenIc">👥</div><div class="t">New group</div></div>'+
+'<div class="row" id="scContact"><div class="greenIc">👤</div><div class="t">New contact</div></div>'+
+'<div class="row" id="scComm"><div class="greenIc">👨‍👩‍👧</div><div class="t">New community</div></div>'+
+'<div class="row" id="scEvent"><div class="greenIc">📅</div><div class="t">New event</div></div>'+
+'<div class="setTitle">Contacts on ZaChat</div>';
+const peopleBox=$("people");
+peopleBox.parentNode.insertBefore(topRows,peopleBox);
+$("scGroup").onclick=()=>$("groupName").focus();
+$("scComm").onclick=()=>$("groupName").focus();
+$("scContact").onclick=()=>alert("Share this link with your contact to join ZaChat:\nandi0990.github.io/ZaChat");
+$("scEvent").onclick=()=>{
+ const ev=prompt("New event name and date:");
+ if(ev){localStorage.setItem("zachatEvent",ev);alert("Event saved: "+ev)}
+};
+function openSettingsPage(){
+ setAvatar($("setPhoto"),myData);
+ $("setName").textContent=myData.name||"";
+ $("setUser").textContent=myData.username?"@"+myData.username:(myData.email||"");
+ $("aboutBubble").textContent=myData.about||"Hey there! I am using ZaChat.";
+ const rows=[
+  ["💎","Subscriptions","Explore premium benefits",()=>alert("ZaChat is free for now.")],
+  ["💻","Linked devices","Use ZaChat on other devices",()=>alert("Open ZaChat on another device and log in with the same email.")],
+  ["🔑","Account","Security notifications, change email",()=>alert("Email: "+(myData.email||""))],
+  ["🔒","Privacy","Blocked accounts, disappearing messages",()=>alert("Privacy settings coming soon.")],
+  ["📋","Lists","Manage people and groups",()=>{closePage("setPage");goTab("comm")}],
+  ["💬","Chats","Chat history, backup",()=>{closePage("setPage");goTab("chats")}],
+  ["🎨","Appearance","Chat theme, app icon, app theme",()=>alert("Theme: ZaChat Blue Neon")],
+  ["📅","Events","View and manage events",()=>alert(localStorage.getItem("zachatEvent")||"No events yet.")],
+  ["🔔","Notifications","Message, group and call tones",async()=>{
+    if("Notification" in window){await Notification.requestPermission();alert("Notifications: "+Notification.permission)}
+  }],
+  ["💾","Storage and data","Network usage, auto-download",()=>alert("Photos and voice notes are stored in Firebase.")],
+  ["🌐","App language",LANGS[lang],()=>{closePage("setPage");show("settings")}],
+  ["❓","Help and feedback","Help Center, contact us, privacy policy",()=>alert("ZaChat, made by Usama Idris andi.")],
+  ["👥","Invite a friend","",async()=>{
+    const link="https://andi0990.github.io/ZaChat/";
+    if(navigator.share)navigator.share({title:"ZaChat",text:"Join me on ZaChat",url:link});
+    else{await navigator.clipboard.writeText(link);alert("Link copied: "+link)}
+  }],
+  ["👤","Profile","Name, About, Username, Phone",openProfilePage]
+ ];
+ const box=$("setRows");box.innerHTML="";
+ rows.forEach(r=>{
+  const div=document.createElement("div");div.className="row";
+  div.innerHTML='<div class="ic">'+r[0]+'</div><div><div class="t">'+r[1]+'</div><div class="s">'+r[2]+"</div></div>";
+  div.onclick=r[3];
+  box.appendChild(div);
+ });
+ openPage("setPage");
+}
+function openProfilePage(){
+ setAvatar($("profPhoto"),myData);
+ $("pName").value=myData.name||"";
+ $("pAbout").value=myData.about||"";
+ $("pUser").value=myData.username||"";
+ $("pPhone").value=myData.phone||"";
+ openPage("profPage");
+}
+$("profPhoto").onclick=()=>$("photoFile").click();
+$("pSave").onclick=async()=>{
+ const upd={
+  name:$("pName").value.trim()||myData.name,
+  about:$("pAbout").value.trim(),
+  username:$("pUser").value.trim().replace("@",""),
+  phone:$("pPhone").value.trim()
+ };
+ if(newPhoto)upd.photo=newPhoto;
+ await db.collection("users").doc(me.uid).update(upd);
+ $("pSaved").textContent="Saved ✓";
+};
+</script>
 </body>
 </html>
