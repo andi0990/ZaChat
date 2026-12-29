@@ -439,5 +439,121 @@ $("statusFile").onchange=e=>{
 };
 if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{});
 </script>
+<style>
+#sheet{display:none;position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:20;align-items:flex-end}
+#sheetBox{background:#111b21;width:100%;border-radius:24px 24px 0 0;padding:14px 18px 34px;color:#e9edef}
+#sheetBox .grab{width:42px;height:5px;border-radius:3px;background:#5b6b73;margin:0 auto 18px}
+#sheetHead{display:flex;align-items:center;gap:18px;margin-bottom:26px}
+#sheetHead button{background:none;border:none;color:#e9edef;font-size:24px}
+#sheetHead div{flex:1;text-align:center;font-size:21px;margin-right:42px}
+#sheetRow{display:flex;justify-content:space-between}
+.opt{text-align:center;font-size:15px;cursor:pointer;width:76px}
+.opt .pill{background:#26343d;border-radius:50px;height:64px;display:flex;align-items:center;justify-content:center;font-size:27px;margin-bottom:9px}
+.opt:active .pill{background:#0891b2;box-shadow:0 0 16px #06b6d4}
+#vBody .grid{display:grid;grid-template-columns:1fr 1fr;gap:5px;width:100%}
+#vBody .grid img{width:100%;height:230px;object-fit:cover;border-radius:8px}
+#vBody audio{width:260px}
+</style>
+<div id="sheet">
+<div id="sheetBox">
+<div class="grab"></div>
+<div id="sheetHead"><button id="sheetClose">✕</button><div>Add status</div></div>
+<div id="sheetRow">
+<div class="opt" id="optText"><div class="pill">✏️</div>Text</div>
+<div class="opt" id="optMusic"><div class="pill">🎵</div>Music</div>
+<div class="opt" id="optLayout"><div class="pill">▦</div>Layout</div>
+<div class="opt" id="optVoice"><div class="pill">🎤</div>Voice</div>
+</div>
+<div id="voiceState" style="text-align:center;color:#22d3ee;margin-top:18px"></div>
+</div>
+</div>
+<input type="file" id="musicFile" accept="audio/*" style="display:none">
+<input type="file" id="layoutFile" accept="image/*" multiple style="display:none">
+<script>
+let allowStatusPage=false;
+const realShow=show;
+show=function(id){
+ if(id==="statusNew"&&!allowStatusPage){
+  $("sheet").style.display="flex";return;
+ }
+ allowStatusPage=false;
+ realShow(id);
+};
+$("sheetClose").onclick=()=>$("sheet").style.display="none";
+$("sheet").onclick=e=>{if(e.target.id==="sheet")$("sheet").style.display="none"};
+$("optText").onclick=()=>{
+ $("sheet").style.display="none";
+ allowStatusPage=true;show("statusNew");
+};
+$("optMusic").onclick=()=>$("musicFile").click();
+$("musicFile").onchange=e=>{
+ const f=e.target.files[0];if(!f)return;
+ if(f.size>700000){alert("Music file too big. Choose a short clip under 700KB.");return}
+ const r=new FileReader();
+ r.onload=async()=>{
+  $("sheet").style.display="none";
+  await postStatus({type:"music",audio:r.result,text:"🎵 "+f.name});
+ };
+ r.readAsDataURL(f);
+ e.target.value="";
+};
+$("optLayout").onclick=()=>$("layoutFile").click();
+$("layoutFile").onchange=e=>{
+ const files=[...e.target.files].slice(0,4);
+ if(files.length<2){alert("Choose 2 to 4 photos for Layout.");return}
+ const images=[];let done=0;
+ files.forEach((f,i)=>{
+  shrink(f,500,url=>{
+   images[i]=url;done++;
+   if(done===files.length){
+    $("sheet").style.display="none";
+    postStatus({type:"layout",images:images});
+   }
+  });
+ });
+ e.target.value="";
+};
+let stRecorder=null,stChunks=[];
+$("optVoice").onclick=async()=>{
+ if(stRecorder&&stRecorder.state==="recording"){stRecorder.stop();return}
+ try{
+  const stream=await navigator.mediaDevices.getUserMedia({audio:true});
+  stRecorder=new MediaRecorder(stream);stChunks=[];
+  stRecorder.ondataavailable=e=>stChunks.push(e.data);
+  stRecorder.onstop=()=>{
+   stream.getTracks().forEach(t=>t.stop());
+   $("voiceState").textContent="";
+   const blob=new Blob(stChunks,{type:stRecorder.mimeType});
+   if(blob.size>700000){alert("Voice status too long.");return}
+   const r=new FileReader();
+   r.onload=async()=>{
+    $("sheet").style.display="none";
+    await postStatus({type:"voice",audio:r.result});
+   };
+   r.readAsDataURL(blob);
+  };
+  stRecorder.start();
+  $("voiceState").textContent="🔴 Recording... tap Voice again to post";
+ }catch(e){alert("Microphone permission needed")}
+};
+let latestStatus={};
+db.collection("status").orderBy("time","desc").onSnapshot(s=>{
+ latestStatus={};
+ s.forEach(d=>{
+  const st=d.data();
+  if(st.name&&!latestStatus[st.name])latestStatus[st.name]=st;
+ });
+});
+new MutationObserver(()=>{
+ if($("viewer").style.display!=="flex")return;
+ const st=latestStatus[$("vName").textContent];
+ if(!st)return;
+ if(st.type==="layout"&&st.images){
+  $("vBody").innerHTML='<div class="grid">'+st.images.map(i=>'<img src="'+i+'">').join("")+"</div>";
+ }else if((st.type==="music"||st.type==="voice")&&st.audio){
+  $("vBody").innerHTML="<div>"+(st.type==="music"?"🎵":"🎤")+'<br><br><audio controls autoplay src="'+st.audio+'"></audio></div>';
+ }
+}).observe($("viewer"),{attributes:true,attributeFilter:["style"]});
+</script>
 </body>
 </html>
