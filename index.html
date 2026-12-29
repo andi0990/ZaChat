@@ -555,5 +555,196 @@ new MutationObserver(()=>{
  }
 }).observe($("viewer"),{attributes:true,attributeFilter:["style"]});
 </script>
+<style>
+body{padding-bottom:74px}
+#nav{position:fixed;left:0;right:0;bottom:0;background:#0a1128;border-top:1px solid #164e63;display:flex;z-index:15;padding:8px 0 10px}
+#nav div{flex:1;text-align:center;font-size:13px;color:#94a3b8;cursor:pointer}
+#nav div .ic{display:block;font-size:21px;margin-bottom:3px;padding:3px 0;border-radius:18px}
+#nav div.on{color:#e0f2fe;font-weight:bold}
+#nav div.on .ic{background:#164e63;color:#22d3ee;box-shadow:0 0 12px #0891b2}
+#search{margin:12px 16px 4px;width:calc(100% - 32px);background:#1e293b;border:none;border-radius:26px;padding:14px 18px;color:#e0f2fe;font-size:16px;outline:none}
+#fab{position:fixed;right:18px;bottom:96px;width:60px;height:60px;border-radius:19px;background:#0891b2;border:none;color:#fff;font-size:28px;box-shadow:0 0 20px #06b6d4;z-index:14}
+.page{display:none;padding-bottom:20px}
+.page h2{padding:18px 16px 8px;font-size:22px}
+.page .sec{padding:16px 16px 6px;color:#7dd3fc;font-size:14px}
+#statusBar{display:none}
+#textEd{display:none;position:fixed;inset:0;z-index:30;flex-direction:column;background:#f08080}
+#textEd .top{display:flex;justify-content:space-between;padding:18px}
+#textEd .top button{width:48px;height:48px;border-radius:50%;border:none;background:rgba(0,0,0,.35);color:#fff;font-size:19px}
+#textEd textarea{flex:1;background:none;border:none;outline:none;resize:none;text-align:center;color:#fff;font-size:34px;padding:40px 26px}
+#textEd textarea::placeholder{color:rgba(255,255,255,.55)}
+#textEd .bot{background:rgba(0,0,0,.35);padding:16px;display:flex;justify-content:space-between;align-items:center;color:#fff;font-size:16px}
+#textSend{width:56px;height:56px;border-radius:50%;border:none;background:#0891b2;color:#fff;font-size:24px;box-shadow:0 0 16px #06b6d4}
+</style>
+<div id="updatesPage" class="page">
+<h2>Updates</h2>
+<div class="sec" style="font-size:19px;color:#e0f2fe">Status</div>
+<div id="updatesList"></div>
+</div>
+<div id="commPage" class="page">
+<h2>Communities</h2>
+<div id="commList"></div>
+</div>
+<div id="callsPage" class="page">
+<h2>Calls</h2>
+<div id="callsList"></div>
+</div>
+<button id="fab">＋</button>
+<div id="nav">
+<div id="navChats" class="on"><span class="ic">💬</span>Chats</div>
+<div id="navUpdates"><span class="ic">◎</span>Updates</div>
+<div id="navComm"><span class="ic">👥</span>Communities</div>
+<div id="navCalls"><span class="ic">📞</span>Calls</div>
+</div>
+<div id="textEd">
+<div class="top">
+<button id="textClose">✕</button>
+<div><button id="textFont">Aa</button> <button id="textColor">🎨</button></div>
+</div>
+<textarea id="textArea" maxlength="200" placeholder="Type a status"></textarea>
+<div class="bot"><span>Video&nbsp;&nbsp;&nbsp;Photo&nbsp;&nbsp;&nbsp;<b>Text</b>&nbsp;&nbsp;&nbsp;Voice</span><button id="textSend">➤</button></div>
+</div>
+<script>
+const search=document.createElement("input");
+search.id="search";search.placeholder="🔍 Search";
+$("home").insertBefore(search,$("list"));
+search.oninput=()=>{
+ const q=search.value.toLowerCase();
+ document.querySelectorAll("#list .chat").forEach(c=>{
+  c.style.display=c.textContent.toLowerCase().includes(q)?"flex":"none";
+ });
+};
+$("fab").onclick=()=>{loadPeople();show("newChat")};
+const pages={chats:null,updates:"updatesPage",comm:"commPage",calls:"callsPage"};
+function goTab(tab){
+ Object.values(pages).forEach(p=>{if(p)$(p).style.display="none"});
+ ["navChats","navUpdates","navComm","navCalls"].forEach(n=>$(n).classList.remove("on"));
+ if(tab==="chats"){$("navChats").classList.add("on");show("home")}
+ else{
+  $("home").style.display="none";
+  $(pages[tab]).style.display="block";
+  $({updates:"navUpdates",comm:"navComm",calls:"navCalls"}[tab]).classList.add("on");
+  if(tab==="comm")loadComm();
+  if(tab==="calls")loadCalls();
+ }
+ $("fab").style.display=tab==="chats"?"block":"none";
+}
+$("navChats").onclick=()=>goTab("chats");
+$("navUpdates").onclick=()=>goTab("updates");
+$("navComm").onclick=()=>goTab("comm");
+$("navCalls").onclick=()=>goTab("calls");
+function ago(ts){
+ if(!ts)return"";
+ const m=Math.floor((Date.now()-ts.toMillis())/60000);
+ if(m<1)return"Just now";
+ if(m<60)return m+"m ago";
+ if(m<1440)return Math.floor(m/60)+"h ago";
+ return"Yesterday";
+}
+loadStatus=function(){
+ db.collection("status").orderBy("time","desc").onSnapshot(s=>{
+  const box=$("updatesList");box.innerHTML="";
+  const now=Date.now();let mine=null;const others={};
+  s.forEach(d=>{
+   const st=d.data();
+   if(!st.time||now-st.time.toMillis()>24*60*60*1000)return;
+   if(st.uid===me.uid){if(!mine)mine=st}
+   else if(!others[st.uid])others[st.uid]=st;
+  });
+  const my=document.createElement("div");my.className="chat";
+  my.innerHTML='<div class="avatar"></div><div class="info"><div class="name">My status</div><div class="last">'+(mine?ago(mine.time):"Tap to add status update")+"</div></div>";
+  setAvatar(my.querySelector(".avatar"),myData);
+  my.onclick=()=>{
+   if(mine)openStatus(mine);
+   else $("sheet").style.display="flex";
+  };
+  box.appendChild(my);
+  const add=document.createElement("div");add.className="chat";
+  add.innerHTML='<div class="avatar">＋</div><div class="info"><div class="name">Add status</div><div class="last">Text, Music, Layout, Voice</div></div>';
+  add.onclick=()=>$("sheet").style.display="flex";
+  box.appendChild(add);
+  const sec=document.createElement("div");sec.className="sec";sec.textContent="Recent updates";
+  box.appendChild(sec);
+  Object.values(others).forEach(st=>{
+   const div=document.createElement("div");div.className="chat";
+   div.innerHTML='<div class="avatar"></div><div class="info"><div class="name"></div><div class="last">'+ago(st.time)+"</div></div>";
+   setAvatar(div.querySelector(".avatar"),users[st.uid]||{name:st.name,photo:st.photo});
+   div.querySelector(".name").textContent=st.name||"";
+   div.onclick=()=>openStatus(st);
+   box.appendChild(div);
+  });
+ });
+};
+function openStatus(st){
+ $("vName").textContent=st.name||"";
+ $("viewer").style.background=st.bg||"#000";
+ if(st.type==="layout"&&st.images)
+  $("vBody").innerHTML='<div class="grid">'+st.images.map(i=>'<img src="'+i+'">').join("")+"</div>";
+ else if((st.type==="music"||st.type==="voice")&&st.audio)
+  $("vBody").innerHTML="<div>"+(st.type==="music"?"🎵":"🎤")+'<br><br><audio controls autoplay src="'+st.audio+'"></audio></div>';
+ else if(st.image)
+  $("vBody").innerHTML='<img src="'+st.image+'">';
+ else{
+  $("vBody").textContent=st.text||"";
+  $("vBody").style.fontFamily=st.font||"sans-serif";
+ }
+ $("viewer").style.display="flex";
+}
+function loadComm(){
+ db.collection("chats").where("participants","array-contains",me.uid).onSnapshot(s=>{
+  const box=$("commList");box.innerHTML="";let n=0;
+  s.forEach(d=>{
+   const c=d.data();
+   if(c.type!=="group")return;n++;
+   const div=document.createElement("div");div.className="chat";
+   div.innerHTML='<div class="avatar"></div><div class="info"><div class="name"></div><div class="last">'+c.participants.length+' members</div></div>';
+   setAvatar(div.querySelector(".avatar"),{name:c.name});
+   div.querySelector(".name").textContent=c.name;
+   div.onclick=()=>{goTab("chats");openRoom(d.id,c.name,c.participants,null)};
+   box.appendChild(div);
+  });
+  if(!n)box.innerHTML='<div class="empty">No groups yet.<br>Create one from ＋ in Chats.</div>';
+ });
+}
+function loadCalls(){
+ const box=$("callsList");box.innerHTML="";
+ Object.keys(users).forEach(uid=>{
+  if(uid===me.uid)return;
+  const p=users[uid],div=document.createElement("div");div.className="chat";
+  div.innerHTML='<div class="avatar"></div><div class="info"><div class="name"></div><div class="last">'+(p.online?"online":"")+'</div></div><div style="font-size:22px;color:#22d3ee">📞</div>';
+  setAvatar(div.querySelector(".avatar"),p);
+  div.querySelector(".name").textContent=p.name;
+  div.onclick=()=>alert("Voice call is coming next. For now, tap the person in Chats to message.");
+  box.appendChild(div);
+ });
+}
+const colors=["#f08080","#0891b2","#7c3aed","#059669","#d97706","#db2777","#1e293b","#0369a1"];
+const fonts=["sans-serif","serif","cursive","monospace"];
+let ci=0,fi=0;
+const oldOpt=$("optText"),newOpt=oldOpt.cloneNode(true);
+oldOpt.replaceWith(newOpt);
+newOpt.onclick=()=>{
+ $("sheet").style.display="none";
+ $("textEd").style.display="flex";
+ $("textArea").focus();
+};
+$("textClose").onclick=()=>$("textEd").style.display="none";
+$("textColor").onclick=()=>{
+ ci=(ci+1)%colors.length;
+ $("textEd").style.background=colors[ci];
+};
+$("textFont").onclick=()=>{
+ fi=(fi+1)%fonts.length;
+ $("textArea").style.fontFamily=fonts[fi];
+};
+$("textSend").onclick=async()=>{
+ const t=$("textArea").value.trim();if(!t)return;
+ $("textArea").value="";
+ $("textEd").style.display="none";
+ await postStatus({type:"text",text:t,bg:colors[ci],font:fonts[fi]});
+ goTab("updates");
+};
+if(me)loadStatus();
+</script>
 </body>
 </html>
