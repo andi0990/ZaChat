@@ -3,6 +3,9 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#020617">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon.svg">
 <title>ZaChat</title>
 <style>
 *{margin:0;padding:0;box-sizing:border-box;font-family:sans-serif}
@@ -10,12 +13,18 @@ body{background:#020617;color:#e0f2fe}
 header{background:#0a1128;padding:14px 16px;display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #0ea5e9;box-shadow:0 0 18px #0369a1}
 header h1{font-size:24px;color:#22d3ee;text-shadow:0 0 12px #06b6d4}
 .hbtn{background:none;border:1px solid #0ea5e9;color:#7dd3fc;border-radius:20px;padding:7px 12px;font-size:15px}
+#statusBar{display:flex;gap:16px;padding:14px 16px;overflow-x:auto;border-bottom:1px solid #1e293b}
+.st{text-align:center;font-size:12px;color:#7dd3fc;cursor:pointer;flex-shrink:0;width:64px}
+.st .avatar{margin:0 auto 5px;border-color:#22d3ee}
+.st.none .avatar{border-color:#334155;box-shadow:none}
 .chat{display:flex;gap:12px;padding:13px 16px;align-items:center;cursor:pointer}
 .chat:active{background:#0a1128}
-.avatar{width:50px;height:50px;border-radius:50%;background:#082f49;border:2px solid #22d3ee;box-shadow:0 0 12px #0891b2;display:flex;align-items:center;justify-content:center;font-size:20px;font-weight:bold;color:#67e8f9;flex-shrink:0;overflow:hidden}
+.avatar{width:50px;height:50px;border-radius:50%;background:#082f49;border:2px solid #22d3ee;box-shadow:0 0 12px #0891b2;display:flex;align-items:center;justify-content:center;font-size:20px;font-weight:bold;color:#67e8f9;flex-shrink:0;overflow:hidden;position:relative}
 .avatar img{width:100%;height:100%;object-fit:cover}
+.dot{position:absolute;bottom:1px;right:1px;width:13px;height:13px;border-radius:50%;background:#22c55e;border:2px solid #020617}
 .info{flex:1;border-bottom:1px solid #1e293b;padding-bottom:13px;min-width:0}
 .name{font-size:17px}
+.sub{color:#7dd3fc;font-size:13px}
 .last{color:#7dd3fc;font-size:14px;margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .meta{text-align:right}
 .time{color:#64748b;font-size:12px}
@@ -29,8 +38,11 @@ header h1{font-size:24px;color:#22d3ee;text-shadow:0 0 12px #06b6d4}
 .them{background:#1e293b;align-self:flex-start;border:1px solid #164e63}
 .sender{font-size:12px;color:#22d3ee;margin-bottom:3px;font-weight:bold}
 .msg audio{width:210px;height:36px}
+.msg img.pic{max-width:230px;width:100%;border-radius:9px;display:block}
+.tick{font-size:12px;text-align:right;color:#bae6fd;margin-top:3px}
+.tick.read{color:#22d3ee;font-weight:bold}
 #bar{display:flex;gap:8px;padding:10px;align-items:center}
-#input{flex:1;background:#0f172a;border:1px solid #0ea5e9;border-radius:25px;padding:13px 16px;color:#e0f2fe;font-size:16px;outline:none}
+#input{flex:1;background:#0f172a;border:1px solid #0ea5e9;border-radius:25px;padding:13px 16px;color:#e0f2fe;font-size:16px;outline:none;min-width:0}
 .round{background:#0891b2;border:none;width:48px;height:48px;border-radius:50%;font-size:20px;color:#fff;box-shadow:0 0 16px #06b6d4;flex-shrink:0}
 #mic.rec{background:#dc2626;box-shadow:0 0 18px #ef4444}
 #auth{padding:40px 24px;text-align:center}
@@ -50,6 +62,10 @@ header h1{font-size:24px;color:#22d3ee;text-shadow:0 0 12px #06b6d4}
 .pick{display:flex;gap:12px;padding:13px 16px;align-items:center;cursor:pointer}
 .pick input{width:20px;height:20px;accent-color:#06b6d4}
 .scroll{overflow-y:auto;flex:1}
+#viewer{display:none;position:fixed;inset:0;background:#000;z-index:9;flex-direction:column}
+#viewer .topbar{background:#000;border:none}
+#vBody{flex:1;display:flex;align-items:center;justify-content:center;padding:20px;text-align:center;font-size:26px;line-height:1.5}
+#vBody img{max-width:100%;max-height:100%;border-radius:12px}
 </style>
 </head>
 <body>
@@ -69,16 +85,14 @@ header h1{font-size:24px;color:#22d3ee;text-shadow:0 0 12px #06b6d4}
 <button class="hbtn" id="openSettings">⚙️</button>
 <button class="hbtn" id="logout"></button>
 </div></header>
+<div id="statusBar"></div>
 <div id="list"></div>
 </div>
 
 <div id="newChat" class="screen">
 <div class="topbar"><button class="back" data-go="home">←</button><div class="name" id="tNewChat"></div></div>
 <div class="scroll">
-<div class="pad">
-<input class="inp" id="groupName">
-<button class="btn" id="createGroup"></button>
-</div>
+<div class="pad"><input class="inp" id="groupName"><button class="btn" id="createGroup"></button></div>
 <div class="setTitle" id="tPeople"></div>
 <div id="people"></div>
 </div>
@@ -100,10 +114,31 @@ header h1{font-size:24px;color:#22d3ee;text-shadow:0 0 12px #06b6d4}
 </div>
 </div>
 
+<div id="statusNew" class="screen">
+<div class="topbar"><button class="back" data-go="home">←</button><div class="name" id="tStatus"></div></div>
+<div class="pad">
+<input class="inp" id="statusText">
+<button class="btn" id="postStatusText"></button>
+<button class="btn btn2" id="postStatusPhoto"></button>
+<input type="file" id="statusFile" accept="image/*" style="display:none">
+</div>
+</div>
+
 <div id="room" class="screen">
-<div class="topbar"><button class="back" data-go="home">←</button><div class="avatar" id="rAvatar" style="width:40px;height:40px"></div><div class="name" id="rName"></div></div>
+<div class="topbar"><button class="back" data-go="home">←</button><div class="avatar" id="rAvatar" style="width:40px;height:40px"></div><div><div class="name" id="rName"></div><div class="sub" id="rSub"></div></div></div>
 <div id="msgs"></div>
-<div id="bar"><button class="round" id="mic">🎤</button><input id="input"><button class="round" id="send">➤</button></div>
+<div id="bar">
+<button class="round" id="attach">📷</button>
+<input type="file" id="chatFile" accept="image/*" style="display:none">
+<input id="input">
+<button class="round" id="mic">🎤</button>
+<button class="round" id="send">➤</button>
+</div>
+</div>
+
+<div id="viewer">
+<div class="topbar"><button class="back" id="vClose">←</button><div class="name" id="vName"></div></div>
+<div id="vBody"></div>
 </div>
 
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
@@ -111,18 +146,17 @@ header h1{font-size:24px;color:#22d3ee;text-shadow:0 0 12px #06b6d4}
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <script>
 const T={
-en:{tagline:"Fast, real chat",name:"Your name (for a new account)",login:"Log in",signup:"Create new account",logout:"Log out",settings:"Settings",language:"Language",profile:"Profile",save:"Save profile",saved:"Saved ✓",newChat:"New chat / group",groupName:"Group name (tick people below)",createGroup:"Create group",people:"People: tap to chat, tick for group",empty:"No chats yet.<br>Tap ＋ above to start a chat or create a group.",type:"Type a message...",voice:"🎤 Voice note",you:"You: "},
-ha:{tagline:"Chat na gaske, cikin sauri",name:"Sunanka (idan sabon account ne)",login:"Shiga",signup:"Kirkiro sabon account",logout:"Fita",settings:"Settings",language:"Harshe",profile:"Profile",save:"Ajiye profile",saved:"An ajiye ✓",newChat:"Sabon chat / group",groupName:"Sunan group (ka yi tick a mutane)",createGroup:"Kirkiro group",people:"Mutane: danna don chat, tick don group",empty:"Babu chat tukuna.<br>Ka danna ＋ a sama ka fara chat ko group.",type:"Rubuta sako...",voice:"🎤 Voice note",you:"Kai: "},
-fr:{tagline:"Discutez vite, en vrai",name:"Votre nom (pour un nouveau compte)",login:"Se connecter",signup:"Créer un compte",logout:"Sortir",settings:"Paramètres",language:"Langue",profile:"Profil",save:"Enregistrer",saved:"Enregistré ✓",newChat:"Nouvelle discussion / groupe",groupName:"Nom du groupe",createGroup:"Créer le groupe",people:"Personnes",empty:"Aucune discussion.<br>Touchez ＋ pour commencer.",type:"Écrivez un message...",voice:"🎤 Message vocal",you:"Vous : "},
-ar:{tagline:"دردشة حقيقية وسريعة",name:"اسمك (لحساب جديد)",login:"تسجيل الدخول",signup:"إنشاء حساب جديد",logout:"خروج",settings:"الإعدادات",language:"اللغة",profile:"الملف الشخصي",save:"حفظ",saved:"تم الحفظ ✓",newChat:"محادثة / مجموعة جديدة",groupName:"اسم المجموعة",createGroup:"إنشاء مجموعة",people:"الأشخاص",empty:"لا توجد محادثات بعد.<br>اضغط ＋ للبدء.",type:"اكتب رسالة...",voice:"🎤 رسالة صوتية",you:"أنت: "}
+en:{tagline:"Fast, real chat",name:"Your name (for a new account)",login:"Log in",signup:"Create new account",logout:"Log out",settings:"Settings",language:"Language",profile:"Profile",save:"Save profile",saved:"Saved ✓",newChat:"New chat / group",groupName:"Group name (tick people below)",createGroup:"Create group",people:"People: tap to chat, tick for group",empty:"No chats yet.<br>Tap ＋ above to start a chat or create a group.",type:"Type a message...",voice:"🎤 Voice note",photo:"📷 Photo",you:"You: ",online:"online",lastSeen:"last seen ",members:" members",status:"Status",myStatus:"My Status",statusText:"Write your status...",postText:"Post text status",postPhoto:"Post photo status"},
+ha:{tagline:"Chat na gaske, cikin sauri",name:"Sunanka (idan sabon account ne)",login:"Shiga",signup:"Kirkiro sabon account",logout:"Fita",settings:"Settings",language:"Harshe",profile:"Profile",save:"Ajiye profile",saved:"An ajiye ✓",newChat:"Sabon chat / group",groupName:"Sunan group (ka yi tick a mutane)",createGroup:"Kirkiro group",people:"Mutane: danna don chat, tick don group",empty:"Babu chat tukuna.<br>Ka danna ＋ a sama ka fara chat ko group.",type:"Rubuta sako...",voice:"🎤 Voice note",photo:"📷 Hoto",you:"Kai: ",online:"yana online",lastSeen:"na karshe ",members:" mambobi",status:"Status",myStatus:"Status Dina",statusText:"Rubuta status dinka...",postText:"Saka status na rubutu",postPhoto:"Saka status na hoto"},
+fr:{tagline:"Discutez vite, en vrai",name:"Votre nom (pour un nouveau compte)",login:"Se connecter",signup:"Créer un compte",logout:"Sortir",settings:"Paramètres",language:"Langue",profile:"Profil",save:"Enregistrer",saved:"Enregistré ✓",newChat:"Nouvelle discussion / groupe",groupName:"Nom du groupe",createGroup:"Créer le groupe",people:"Personnes",empty:"Aucune discussion.<br>Touchez ＋ pour commencer.",type:"Écrivez un message...",voice:"🎤 Message vocal",photo:"📷 Photo",you:"Vous : ",online:"en ligne",lastSeen:"vu ",members:" membres",status:"Statut",myStatus:"Mon statut",statusText:"Écrivez votre statut...",postText:"Publier le texte",postPhoto:"Publier une photo"},
+ar:{tagline:"دردشة حقيقية وسريعة",name:"اسمك (لحساب جديد)",login:"تسجيل الدخول",signup:"إنشاء حساب جديد",logout:"خروج",settings:"الإعدادات",language:"اللغة",profile:"الملف الشخصي",save:"حفظ",saved:"تم الحفظ ✓",newChat:"محادثة / مجموعة جديدة",groupName:"اسم المجموعة",createGroup:"إنشاء مجموعة",people:"الأشخاص",empty:"لا توجد محادثات بعد.<br>اضغط ＋ للبدء.",type:"اكتب رسالة...",voice:"🎤 رسالة صوتية",photo:"📷 صورة",you:"أنت: ",online:"متصل",lastSeen:"آخر ظهور ",members:" أعضاء",status:"الحالة",myStatus:"حالتي",statusText:"اكتب حالتك...",postText:"نشر نص",postPhoto:"نشر صورة"}
 };
 const LANGS={en:"English",ha:"Hausa",fr:"Français",ar:"العربية"};
 let lang=localStorage.getItem("zachatLang")||"en";
 const $=id=>document.getElementById(id);
 function applyLang(){
  const t=T[lang];
- document.documentElement.lang=lang;
- document.body.dir=lang==="ar"?"rtl":"ltr";
+ document.documentElement.lang=lang;document.body.dir=lang==="ar"?"rtl":"ltr";
  $("tTagline").textContent=t.tagline;$("aName").placeholder=t.name;
  $("loginBtn").textContent=t.login;$("signupBtn").textContent=t.signup;
  $("logout").textContent=t.logout;$("tSettings").textContent=t.settings;
@@ -130,12 +164,14 @@ function applyLang(){
  $("saveProfile").textContent=t.save;$("tNewChat").textContent=t.newChat;
  $("groupName").placeholder=t.groupName;$("createGroup").textContent=t.createGroup;
  $("tPeople").textContent=t.people;$("input").placeholder=t.type;
+ $("tStatus").textContent=t.status;$("statusText").placeholder=t.statusText;
+ $("postStatusText").textContent=t.postText;$("postStatusPhoto").textContent=t.postPhoto;
  const box=$("langs");box.innerHTML="";
  Object.keys(LANGS).forEach(k=>{
   const d=document.createElement("div");
   d.className="lang"+(k===lang?" sel":"");
   d.innerHTML=`<span>${LANGS[k]}</span><span>${k===lang?"✓":""}</span>`;
-  d.onclick=()=>{lang=k;localStorage.setItem("zachatLang",k);applyLang();if(me)loadChats()};
+  d.onclick=()=>{lang=k;localStorage.setItem("zachatLang",k);applyLang();if(me){loadChats();loadStatus()}};
   box.appendChild(d);
  });
 }
@@ -148,9 +184,9 @@ messagingSenderId:"53410491150",
 appId:"1:53410491150:web:f647a732e008aeb5ddc55f"
 });
 const auth=firebase.auth(),db=firebase.firestore();
-let me=null,myData={},users={},chatId=null,chatParts=[],unsub=null,unsubChats=null,newPhoto=null;
+let me=null,myData={},users={},chatId=null,chatParts=[],chatOther=null,unsub=null,unsubChats=null,newPhoto=null,heartbeat=null;
 function show(id){
- ["auth","home","newChat","settings","room"].forEach(s=>$(s).style.display=s===id?(s==="room"||s==="settings"||s==="newChat"?"flex":"block"):"none");
+ ["auth","home","newChat","settings","room","statusNew"].forEach(s=>$(s).style.display=s===id?(["room","settings","newChat","statusNew"].includes(s)?"flex":"block"):"none");
 }
 document.querySelectorAll("[data-go]").forEach(b=>b.onclick=()=>{if(unsub)unsub();show(b.dataset.go)});
 function err(e){$("err").textContent=e.message}
@@ -161,9 +197,15 @@ $("signupBtn").onclick=async()=>{
  }catch(e){err(e)}
 };
 $("loginBtn").onclick=async()=>{try{await auth.signInWithEmailAndPassword($("aEmail").value.trim(),$("aPass").value)}catch(e){err(e)}};
-$("logout").onclick=()=>auth.signOut();
+$("logout").onclick=async()=>{await setPresence(false);auth.signOut()};
 $("openSettings").onclick=()=>show("settings");
 $("openNew").onclick=()=>{loadPeople();show("newChat")};
+function setPresence(on){
+ if(!me)return Promise.resolve();
+ return db.collection("users").doc(me.uid).update({online:on,lastSeen:firebase.firestore.FieldValue.serverTimestamp()}).catch(()=>{});
+}
+document.addEventListener("visibilitychange",()=>setPresence(!document.hidden));
+window.addEventListener("beforeunload",()=>setPresence(false));
 auth.onAuthStateChanged(async u=>{
  me=u;
  if(!u){show("auth");return}
@@ -171,15 +213,20 @@ auth.onAuthStateChanged(async u=>{
  const doc=await ref.get();
  if(!doc.exists)await ref.set({name:u.email.split("@")[0],email:u.email});
  ref.onSnapshot(d=>{myData=d.data()||{};$("myName").value=myData.name||"";setAvatar($("myPhoto"),myData)});
- db.collection("users").onSnapshot(s=>{users={};s.forEach(d=>users[d.id]=d.data());loadChats()});
+ db.collection("users").onSnapshot(s=>{users={};s.forEach(d=>users[d.id]=d.data());loadChats();updateRoomSub()});
+ setPresence(true);
+ clearInterval(heartbeat);heartbeat=setInterval(()=>setPresence(true),30000);
+ loadStatus();
  show("home");
 });
 function setAvatar(el,p){
- if(p&&p.photo)el.innerHTML=`<img src="${p.photo}">`;
+ el.innerHTML="";
+ if(p&&p.photo){const i=document.createElement("img");i.src=p.photo;el.appendChild(i)}
  else el.textContent=((p&&p.name)||"?")[0].toUpperCase();
+ if(p&&p.online){const d=document.createElement("span");d.className="dot";el.appendChild(d)}
 }
 function fmtTime(ts){
- if(!ts)return"";
+ if(!ts||!ts.toDate)return"";
  const d=ts.toDate(),now=new Date();
  if(d.toDateString()===now.toDateString())return d.toLocaleTimeString([],{hour:"numeric",minute:"2-digit"});
  return d.toLocaleDateString([],{day:"numeric",month:"short"});
@@ -201,7 +248,7 @@ function loadChats(){
    setAvatar(div.querySelector(".avatar"),c.type==="group"?{name:title}:users[other]);
    div.querySelector(".name").textContent=title;
    div.querySelector(".last").textContent=(c.lastFrom===me.uid?T[lang].you:"")+(c.lastText||"");
-   div.onclick=()=>openRoom(c.id,title,c.participants,c.type==="group"?{name:title}:users[other]);
+   div.onclick=()=>openRoom(c.id,title,c.participants,other);
    list.appendChild(div);
   });
  });
@@ -211,7 +258,7 @@ function loadPeople(){
  Object.keys(users).forEach(uid=>{
   if(uid===me.uid)return;
   const p=users[uid],div=document.createElement("div");div.className="pick";
-  div.innerHTML=`<input type="checkbox" value="${uid}"><div class="avatar"></div><div class="name"></div>`;
+  div.innerHTML=`<input type="checkbox" value="${uid}"><div class="avatar"></div><div><div class="name"></div><div class="sub">${p.online?T[lang].online:""}</div></div>`;
   setAvatar(div.querySelector(".avatar"),p);
   div.querySelector(".name").textContent=p.name;
   div.querySelector(".name").onclick=()=>startDM(uid);
@@ -222,7 +269,7 @@ function loadPeople(){
 async function startDM(uid){
  const id=[me.uid,uid].sort().join("_");
  await db.collection("chats").doc(id).set({type:"dm",participants:[me.uid,uid]},{merge:true});
- openRoom(id,users[uid].name,[me.uid,uid],users[uid]);
+ openRoom(id,users[uid].name,[me.uid,uid],uid);
 }
 $("createGroup").onclick=async()=>{
  const name=$("groupName").value.trim();
@@ -231,12 +278,22 @@ $("createGroup").onclick=async()=>{
  const parts=[me.uid,...picked];
  const ref=await db.collection("chats").add({type:"group",name,participants:parts,lastText:"",lastTime:firebase.firestore.FieldValue.serverTimestamp()});
  $("groupName").value="";
- openRoom(ref.id,name,parts,{name});
+ openRoom(ref.id,name,parts,null);
 };
-function openRoom(id,title,parts,profile){
- chatId=id;chatParts=parts;
+function updateRoomSub(){
+ if(!chatId)return;
+ if(chatParts.length>2)$("rSub").textContent=chatParts.length+T[lang].members;
+ else if(chatOther&&users[chatOther]){
+  const p=users[chatOther];
+  $("rSub").textContent=p.online?T[lang].online:(p.lastSeen?T[lang].lastSeen+fmtTime(p.lastSeen):"");
+ }
+}
+function openRoom(id,title,parts,other){
+ chatId=id;chatParts=parts;chatOther=other;
  show("room");
- $("rName").textContent=title;setAvatar($("rAvatar"),profile||{name:title});
+ $("rName").textContent=title;
+ setAvatar($("rAvatar"),other?users[other]:{name:title});
+ updateRoomSub();
  db.collection("chats").doc(id).update({["unread."+me.uid]:0}).catch(()=>{});
  if(unsub)unsub();
  unsub=db.collection("chats").doc(id).collection("messages").orderBy("time").onSnapshot(s=>{
@@ -248,8 +305,18 @@ function openRoom(id,title,parts,profile){
     const sn=document.createElement("div");sn.className="sender";
     sn.textContent=m.fromName||"";div.appendChild(sn);
    }
-   if(m.audio){const a=document.createElement("audio");a.controls=true;a.src=m.audio;div.appendChild(a)}
+   if(m.image){const i=document.createElement("img");i.className="pic";i.src=m.image;div.appendChild(i)}
+   else if(m.audio){const a=document.createElement("audio");a.controls=true;a.src=m.audio;div.appendChild(a)}
    else div.appendChild(document.createTextNode(m.text||""));
+   if(m.from===me.uid){
+    const readBy=m.readBy||[];
+    const tk=document.createElement("div");
+    if(parts.length>2){tk.className="tick"+(readBy.length?" read":"");tk.textContent=readBy.length?"✓✓ "+readBy.length:"✓"}
+    else{const read=other&&readBy.includes(other);tk.className="tick"+(read?" read":"");tk.textContent=read?"✓✓":"✓"}
+    div.appendChild(tk);
+   }else if(!(m.readBy||[]).includes(me.uid)){
+    d.ref.update({readBy:firebase.firestore.FieldValue.arrayUnion(me.uid)}).catch(()=>{});
+   }
    box.appendChild(div);
   });
   box.scrollTop=box.scrollHeight;
@@ -257,7 +324,7 @@ function openRoom(id,title,parts,profile){
 }
 async function post(data,preview){
  await db.collection("chats").doc(chatId).collection("messages").add({
-  ...data,from:me.uid,fromName:myData.name||"",
+  ...data,from:me.uid,fromName:myData.name||"",readBy:[],
   time:firebase.firestore.FieldValue.serverTimestamp()
  });
  const upd={lastText:preview,lastFrom:me.uid,lastTime:firebase.firestore.FieldValue.serverTimestamp()};
@@ -270,46 +337,4 @@ async function send(){
 }
 $("send").onclick=send;
 $("input").onkeydown=e=>{if(e.key==="Enter")send()};
-let recorder=null,chunks=[];
-$("mic").onclick=async()=>{
- if(recorder&&recorder.state==="recording"){recorder.stop();return}
- try{
-  const stream=await navigator.mediaDevices.getUserMedia({audio:true});
-  recorder=new MediaRecorder(stream);chunks=[];
-  recorder.ondataavailable=e=>chunks.push(e.data);
-  recorder.onstop=()=>{
-   stream.getTracks().forEach(t=>t.stop());
-   $("mic").classList.remove("rec");$("mic").textContent="🎤";
-   const blob=new Blob(chunks,{type:recorder.mimeType});
-   if(blob.size>700000){alert("Voice note too long. Keep it under about 1 minute.");return}
-   const r=new FileReader();
-   r.onload=()=>post({audio:r.result},T[lang].voice);
-   r.readAsDataURL(blob);
-  };
-  recorder.start();
-  $("mic").classList.add("rec");$("mic").textContent="⏹";
- }catch(e){alert("Microphone permission needed")}
-};
-$("myPhoto").onclick=()=>$("photoFile").click();
-$("photoFile").onchange=e=>{
- const f=e.target.files[0];if(!f)return;
- const img=new Image();
- img.onload=()=>{
-  const c=document.createElement("canvas");c.width=c.height=200;
-  const x=c.getContext("2d"),s=Math.min(img.width,img.height);
-  x.drawImage(img,(img.width-s)/2,(img.height-s)/2,s,s,0,0,200,200);
-  newPhoto=c.toDataURL("image/jpeg",0.75);
-  $("myPhoto").innerHTML=`<img src="${newPhoto}">`;
- };
- img.src=URL.createObjectURL(f);
-};
-$("saveProfile").onclick=async()=>{
- const upd={name:$("myName").value.trim()||myData.name};
- if(newPhoto)upd.photo=newPhoto;
- await db.collection("users").doc(me.uid).update(upd);
- $("saved").textContent=T[lang].saved;
-};
-applyLang();
-</script>
-</body>
-</html>
+function shrink(file,max,cb){
