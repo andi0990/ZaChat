@@ -15,8 +15,7 @@ header h1{font-size:24px;color:#22d3ee;text-shadow:0 0 12px #06b6d4}
 .hbtn{background:none;border:1px solid #0ea5e9;color:#7dd3fc;border-radius:20px;padding:7px 12px;font-size:15px}
 #statusBar{display:flex;gap:16px;padding:14px 16px;overflow-x:auto;border-bottom:1px solid #1e293b}
 .st{text-align:center;font-size:12px;color:#7dd3fc;cursor:pointer;flex-shrink:0;width:64px}
-.st .avatar{margin:0 auto 5px;border-color:#22d3ee}
-.st.none .avatar{border-color:#334155;box-shadow:none}
+.st .avatar{margin:0 auto 5px}
 .chat{display:flex;gap:12px;padding:13px 16px;align-items:center;cursor:pointer}
 .chat:active{background:#0a1128}
 .avatar{width:50px;height:50px;border-radius:50%;background:#082f49;border:2px solid #22d3ee;box-shadow:0 0 12px #0891b2;display:flex;align-items:center;justify-content:center;font-size:20px;font-weight:bold;color:#67e8f9;flex-shrink:0;overflow:hidden;position:relative}
@@ -70,56 +69,56 @@ header h1{font-size:24px;color:#22d3ee;text-shadow:0 0 12px #06b6d4}
 </head>
 <body>
 <div id="auth">
-<h1>ZaChat</h1><p id="tTagline"></p>
-<input class="inp" id="aName">
+<h1>ZaChat</h1><p id="tTagline">Fast, real chat</p>
+<input class="inp" id="aName" placeholder="Your name (for a new account)">
 <input class="inp" id="aEmail" type="email" placeholder="Email">
 <input class="inp" id="aPass" type="password" placeholder="Password">
 <div id="err"></div>
-<button class="btn" id="loginBtn"></button>
-<button class="btn btn2" id="signupBtn"></button>
+<button class="btn" id="loginBtn">Log in</button>
+<button class="btn btn2" id="signupBtn">Create new account</button>
 </div>
 
 <div id="home">
 <header><h1>ZaChat</h1><div>
 <button class="hbtn" id="openNew">＋</button>
 <button class="hbtn" id="openSettings">⚙️</button>
-<button class="hbtn" id="logout"></button>
+<button class="hbtn" id="logout">Log out</button>
 </div></header>
 <div id="statusBar"></div>
 <div id="list"></div>
 </div>
 
 <div id="newChat" class="screen">
-<div class="topbar"><button class="back" data-go="home">←</button><div class="name" id="tNewChat"></div></div>
+<div class="topbar"><button class="back" data-go="home">←</button><div class="name" id="tNewChat">New chat / group</div></div>
 <div class="scroll">
-<div class="pad"><input class="inp" id="groupName"><button class="btn" id="createGroup"></button></div>
-<div class="setTitle" id="tPeople"></div>
+<div class="pad"><input class="inp" id="groupName" placeholder="Group name (tick people below)"><button class="btn" id="createGroup">Create group</button></div>
+<div class="setTitle" id="tPeople">People: tap to chat, tick for group</div>
 <div id="people"></div>
 </div>
 </div>
 
 <div id="settings" class="screen">
-<div class="topbar"><button class="back" data-go="home">←</button><div class="name" id="tSettings"></div></div>
+<div class="topbar"><button class="back" data-go="home">←</button><div class="name" id="tSettings">Settings</div></div>
 <div class="scroll">
-<div class="setTitle" id="tProfile"></div>
+<div class="setTitle" id="tProfile">Profile</div>
 <div class="pad" style="text-align:center">
 <div class="avatar" id="myPhoto">?</div>
 <input type="file" id="photoFile" accept="image/*" style="display:none">
 <input class="inp" id="myName">
-<button class="btn" id="saveProfile"></button>
+<button class="btn" id="saveProfile">Save profile</button>
 <div id="saved" style="color:#22d3ee"></div>
 </div>
-<div class="setTitle" id="tLanguage"></div>
+<div class="setTitle" id="tLanguage">Language</div>
 <div id="langs"></div>
 </div>
 </div>
 
 <div id="statusNew" class="screen">
-<div class="topbar"><button class="back" data-go="home">←</button><div class="name" id="tStatus"></div></div>
+<div class="topbar"><button class="back" data-go="home">←</button><div class="name" id="tStatus">Status</div></div>
 <div class="pad">
-<input class="inp" id="statusText">
-<button class="btn" id="postStatusText"></button>
-<button class="btn btn2" id="postStatusPhoto"></button>
+<input class="inp" id="statusText" placeholder="Write your status...">
+<button class="btn" id="postStatusText">Post text status</button>
+<button class="btn btn2" id="postStatusPhoto">Post photo status</button>
 <input type="file" id="statusFile" accept="image/*" style="display:none">
 </div>
 </div>
@@ -130,7 +129,7 @@ header h1{font-size:24px;color:#22d3ee;text-shadow:0 0 12px #06b6d4}
 <div id="bar">
 <button class="round" id="attach">📷</button>
 <input type="file" id="chatFile" accept="image/*" style="display:none">
-<input id="input">
+<input id="input" placeholder="Type a message...">
 <button class="round" id="mic">🎤</button>
 <button class="round" id="send">➤</button>
 </div>
@@ -153,6 +152,7 @@ ar:{tagline:"دردشة حقيقية وسريعة",name:"اسمك (لحساب ج
 };
 const LANGS={en:"English",ha:"Hausa",fr:"Français",ar:"العربية"};
 let lang=localStorage.getItem("zachatLang")||"en";
+let me=null;
 const $=id=>document.getElementById(id);
 function applyLang(){
  const t=T[lang];
@@ -170,11 +170,12 @@ function applyLang(){
  Object.keys(LANGS).forEach(k=>{
   const d=document.createElement("div");
   d.className="lang"+(k===lang?" sel":"");
-  d.innerHTML=`<span>${LANGS[k]}</span><span>${k===lang?"✓":""}</span>`;
+  d.innerHTML="<span>"+LANGS[k]+"</span><span>"+(k===lang?"✓":"")+"</span>";
   d.onclick=()=>{lang=k;localStorage.setItem("zachatLang",k);applyLang();if(me){loadChats();loadStatus()}};
   box.appendChild(d);
  });
 }
+applyLang();
 firebase.initializeApp({
 apiKey:"AIzaSyCtvDS99nnuBsoRPkNmj6xkiV8u6nG6jB0",
 authDomain:"zachat-74b16.firebaseapp.com",
@@ -184,7 +185,7 @@ messagingSenderId:"53410491150",
 appId:"1:53410491150:web:f647a732e008aeb5ddc55f"
 });
 const auth=firebase.auth(),db=firebase.firestore();
-let me=null,myData={},users={},chatId=null,chatParts=[],chatOther=null,unsub=null,unsubChats=null,newPhoto=null,heartbeat=null;
+let myData={},users={},chatId=null,chatParts=[],chatOther=null,unsub=null,unsubChats=null,newPhoto=null,heartbeat=null;
 function show(id){
  ["auth","home","newChat","settings","room","statusNew"].forEach(s=>$(s).style.display=s===id?(["room","settings","newChat","statusNew"].includes(s)?"flex":"block"):"none");
 }
@@ -235,16 +236,16 @@ function loadChats(){
  if(!me)return;
  if(unsubChats)unsubChats();
  unsubChats=db.collection("chats").where("participants","array-contains",me.uid).onSnapshot(s=>{
-  let chats=[];s.forEach(d=>chats.push({id:d.id,...d.data()}));
+  let chats=[];s.forEach(d=>chats.push(Object.assign({id:d.id},d.data())));
   chats.sort((a,b)=>((b.lastTime&&b.lastTime.seconds)||0)-((a.lastTime&&a.lastTime.seconds)||0));
   const list=$("list");list.innerHTML="";
-  if(!chats.length){list.innerHTML=`<div class="empty">${T[lang].empty}</div>`;return}
+  if(!chats.length){list.innerHTML='<div class="empty">'+T[lang].empty+"</div>";return}
   chats.forEach(c=>{
    const other=c.participants.find(p=>p!==me.uid);
    const title=c.type==="group"?c.name:((users[other]||{}).name||"ZaChat User");
    const unread=(c.unread&&c.unread[me.uid])||0;
    const div=document.createElement("div");div.className="chat";
-   div.innerHTML=`<div class="avatar"></div><div class="info"><div class="name"></div><div class="last"></div></div><div class="meta"><div class="time">${fmtTime(c.lastTime)}</div>${unread?`<span class="badge">${unread}</span>`:""}</div>`;
+   div.innerHTML='<div class="avatar"></div><div class="info"><div class="name"></div><div class="last"></div></div><div class="meta"><div class="time">'+fmtTime(c.lastTime)+"</div>"+(unread?'<span class="badge">'+unread+"</span>":"")+"</div>";
    setAvatar(div.querySelector(".avatar"),c.type==="group"?{name:title}:users[other]);
    div.querySelector(".name").textContent=title;
    div.querySelector(".last").textContent=(c.lastFrom===me.uid?T[lang].you:"")+(c.lastText||"");
@@ -258,7 +259,7 @@ function loadPeople(){
  Object.keys(users).forEach(uid=>{
   if(uid===me.uid)return;
   const p=users[uid],div=document.createElement("div");div.className="pick";
-  div.innerHTML=`<input type="checkbox" value="${uid}"><div class="avatar"></div><div><div class="name"></div><div class="sub">${p.online?T[lang].online:""}</div></div>`;
+  div.innerHTML='<input type="checkbox" value="'+uid+'"><div class="avatar"></div><div><div class="name"></div><div class="sub">'+(p.online?T[lang].online:"")+"</div></div>";
   setAvatar(div.querySelector(".avatar"),p);
   div.querySelector(".name").textContent=p.name;
   div.querySelector(".name").onclick=()=>startDM(uid);
@@ -276,7 +277,7 @@ $("createGroup").onclick=async()=>{
  const picked=[...document.querySelectorAll("#people input:checked")].map(i=>i.value);
  if(!name||!picked.length){alert(T[lang].groupName);return}
  const parts=[me.uid,...picked];
- const ref=await db.collection("chats").add({type:"group",name,participants:parts,lastText:"",lastTime:firebase.firestore.FieldValue.serverTimestamp()});
+ const ref=await db.collection("chats").add({type:"group",name:name,participants:parts,lastText:"",lastTime:firebase.firestore.FieldValue.serverTimestamp()});
  $("groupName").value="";
  openRoom(ref.id,name,parts,null);
 };
@@ -323,10 +324,9 @@ function openRoom(id,title,parts,other){
  });
 }
 async function post(data,preview){
- await db.collection("chats").doc(chatId).collection("messages").add({
-  ...data,from:me.uid,fromName:myData.name||"",readBy:[],
-  time:firebase.firestore.FieldValue.serverTimestamp()
- });
+ data.from=me.uid;data.fromName=myData.name||"";data.readBy=[];
+ data.time=firebase.firestore.FieldValue.serverTimestamp();
+ await db.collection("chats").doc(chatId).collection("messages").add(data);
  const upd={lastText:preview,lastFrom:me.uid,lastTime:firebase.firestore.FieldValue.serverTimestamp()};
  chatParts.forEach(p=>{if(p!==me.uid)upd["unread."+p]=firebase.firestore.FieldValue.increment(1)});
  await db.collection("chats").doc(chatId).update(upd);
@@ -338,3 +338,106 @@ async function send(){
 $("send").onclick=send;
 $("input").onkeydown=e=>{if(e.key==="Enter")send()};
 function shrink(file,max,cb){
+ const img=new Image();
+ img.onload=()=>{
+  const scale=Math.min(1,max/Math.max(img.width,img.height));
+  const c=document.createElement("canvas");
+  c.width=img.width*scale;c.height=img.height*scale;
+  c.getContext("2d").drawImage(img,0,0,c.width,c.height);
+  cb(c.toDataURL("image/jpeg",0.72));
+ };
+ img.src=URL.createObjectURL(file);
+}
+$("attach").onclick=()=>$("chatFile").click();
+$("chatFile").onchange=e=>{
+ const f=e.target.files[0];if(!f)return;
+ shrink(f,900,url=>post({image:url},T[lang].photo));
+ e.target.value="";
+};
+let recorder=null,chunks=[];
+$("mic").onclick=async()=>{
+ if(recorder&&recorder.state==="recording"){recorder.stop();return}
+ try{
+  const stream=await navigator.mediaDevices.getUserMedia({audio:true});
+  recorder=new MediaRecorder(stream);chunks=[];
+  recorder.ondataavailable=e=>chunks.push(e.data);
+  recorder.onstop=()=>{
+   stream.getTracks().forEach(t=>t.stop());
+   $("mic").classList.remove("rec");$("mic").textContent="🎤";
+   const blob=new Blob(chunks,{type:recorder.mimeType});
+   if(blob.size>700000){alert("Voice note too long. Keep it under about 1 minute.");return}
+   const r=new FileReader();
+   r.onload=()=>post({audio:r.result},T[lang].voice);
+   r.readAsDataURL(blob);
+  };
+  recorder.start();
+  $("mic").classList.add("rec");$("mic").textContent="⏹";
+ }catch(e){alert("Microphone permission needed")}
+};
+$("myPhoto").onclick=()=>$("photoFile").click();
+$("photoFile").onchange=e=>{
+ const f=e.target.files[0];if(!f)return;
+ const img=new Image();
+ img.onload=()=>{
+  const c=document.createElement("canvas");c.width=c.height=200;
+  const s=Math.min(img.width,img.height);
+  c.getContext("2d").drawImage(img,(img.width-s)/2,(img.height-s)/2,s,s,0,0,200,200);
+  newPhoto=c.toDataURL("image/jpeg",0.75);
+  $("myPhoto").innerHTML='<img src="'+newPhoto+'">';
+ };
+ img.src=URL.createObjectURL(f);
+};
+$("saveProfile").onclick=async()=>{
+ const upd={name:$("myName").value.trim()||myData.name};
+ if(newPhoto)upd.photo=newPhoto;
+ await db.collection("users").doc(me.uid).update(upd);
+ $("saved").textContent=T[lang].saved;
+};
+function loadStatus(){
+ db.collection("status").orderBy("time","desc").onSnapshot(s=>{
+  const bar=$("statusBar");bar.innerHTML="";
+  const mine=document.createElement("div");mine.className="st";
+  mine.innerHTML='<div class="avatar"></div><div>'+T[lang].myStatus+"</div>";
+  setAvatar(mine.querySelector(".avatar"),myData);
+  mine.onclick=()=>show("statusNew");
+  bar.appendChild(mine);
+  const now=Date.now();
+  s.forEach(d=>{
+   const st=d.data();
+   if(!st.time||now-st.time.toMillis()>24*60*60*1000)return;
+   if(st.uid===me.uid)return;
+   const div=document.createElement("div");div.className="st";
+   div.innerHTML='<div class="avatar"></div><div></div>';
+   setAvatar(div.querySelector(".avatar"),users[st.uid]||{name:st.name,photo:st.photo});
+   div.lastChild.textContent=(st.name||"").split(" ")[0];
+   div.onclick=()=>{
+    $("vName").textContent=st.name||"";
+    if(st.image)$("vBody").innerHTML='<img src="'+st.image+'">';
+    else $("vBody").textContent=st.text||"";
+    $("viewer").style.display="flex";
+   };
+   bar.appendChild(div);
+  });
+ });
+}
+$("vClose").onclick=()=>$("viewer").style.display="none";
+async function postStatus(data){
+ data.uid=me.uid;data.name=myData.name||"";data.photo=myData.photo||"";
+ data.time=firebase.firestore.FieldValue.serverTimestamp();
+ await db.collection("status").add(data);
+ show("home");
+}
+$("postStatusText").onclick=()=>{
+ const t=$("statusText").value.trim();if(!t)return;
+ $("statusText").value="";postStatus({text:t});
+};
+$("postStatusPhoto").onclick=()=>$("statusFile").click();
+$("statusFile").onchange=e=>{
+ const f=e.target.files[0];if(!f)return;
+ shrink(f,900,url=>postStatus({image:url}));
+ e.target.value="";
+};
+if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{});
+</script>
+</body>
+</html>
