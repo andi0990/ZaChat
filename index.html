@@ -1021,5 +1021,50 @@ openRoom=function(id,title,parts,other){
  });
 };
 </script>
+<script>
+(function(){
+  const groupInput=[...document.querySelectorAll("input")].find(e=>
+    (e.placeholder||"").toLowerCase().includes("group name"));
+  const createBtn=[...document.querySelectorAll("button")].find(b=>
+    b.textContent.trim().toLowerCase()==="create group");
+  let groupBox=null;
+  if(groupInput){
+    groupBox=groupInput.parentElement;
+    if(createBtn&&createBtn.parentElement!==groupBox)groupBox=groupBox.parentElement;
+    groupBox.style.display="none";
+  }
+  document.querySelectorAll("*").forEach(el=>{
+    if(el.children.length===0){
+      const t=el.textContent.trim();
+      if(t==="New chat / group")el.textContent="Select contact";
+      if(t.toLowerCase().startsWith("people:"))el.style.display="none";
+    }
+  });
+  function openGroup(placeholder){
+    if(!groupBox)return;
+    groupBox.style.display="block";
+    if(groupInput){groupInput.placeholder=placeholder;groupInput.focus();}
+    groupBox.scrollIntoView();
+  }
+  document.querySelectorAll("*").forEach(el=>{
+    if(el.children.length===0&&el.textContent.trim()==="New group"){
+      el.closest("div").onclick=()=>openGroup("Group name (tick people below)");
+    }
+    if(el.children.length===0&&el.textContent.trim()==="New community"){
+      el.closest("div").onclick=()=>openGroup("Community name (tick people below)");
+    }
+  });
+  setInterval(()=>{
+    const onSelect=[...document.querySelectorAll("*")].some(el=>
+      el.children.length===0&&el.textContent.trim()==="Select contact"&&
+      el.offsetParent!==null);
+    document.querySelectorAll("button,div").forEach(el=>{
+      if(el.textContent.trim()==="+"&&el.children.length===0){
+        el.style.display=onSelect?"none":"";
+      }
+    });
+  },300);
+})();
+</script>
 </body>
 </html>
