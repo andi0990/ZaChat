@@ -909,5 +909,117 @@ $("pSave").onclick=async()=>{
  $("pSaved").textContent="Saved ✓";
 };
 </script>
+<style>
+#openNew,#openSettings,#logout{display:none}
+#home header div button{border:none;font-size:22px;padding:6px 10px}
+#room .topbar .ric{margin-left:auto;display:flex;gap:6px}
+#room .topbar .ric button{background:none;border:none;color:#e0f2fe;font-size:21px;padding:6px}
+.dateChip{align-self:center;background:#1e293b;color:#cbd5e1;border-radius:10px;padding:6px 14px;font-size:13px}
+.enc{align-self:center;background:#172554;border:1px solid #164e63;color:#fde68a;border-radius:12px;padding:10px 14px;font-size:13px;text-align:center;line-height:1.5;max-width:92%}
+#bar{background:transparent}
+#inputWrap{flex:1;display:flex;align-items:center;background:#1e293b;border-radius:28px;padding:2px 6px;min-width:0}
+#input{background:none;border:none}
+#inputWrap button{background:none;border:none;font-size:21px;padding:8px;color:#94a3b8}
+#attach{display:none}
+#emojiRow{display:none;padding:10px 14px;font-size:27px;letter-spacing:8px;background:#0a1128}
+#emojiRow span{cursor:pointer}
+</style>
+<script>
+const cam=document.createElement("button");
+cam.className="hbtn";cam.textContent="📷";
+const headerDiv=document.querySelector("#home header div");
+headerDiv.insertBefore(cam,headerDiv.lastChild);
+cam.onclick=()=>$("sheet").style.display="flex";
+const ric=document.createElement("div");
+ric.className="ric";
+ric.innerHTML='<button id="rVideo">📹</button><button id="rCall">📞</button><button id="rMenu">⋮</button>';
+$("room").querySelector(".topbar").appendChild(ric);
+$("rVideo").onclick=()=>alert("Video call is coming next.");
+$("rCall").onclick=()=>alert("Voice call is coming next.");
+$("rMenu").onclick=()=>{
+ const choice=prompt("1 = View profile\n2 = Clear chat messages\nType 1 or 2");
+ if(choice==="1"&&chatOther&&users[chatOther]){
+  const p=users[chatOther];
+  alert(p.name+"\n"+(p.about||"")+"\n"+(p.username?"@"+p.username:"")+"\n"+(p.phone||""));
+ }
+ if(choice==="2")alert("Clear chat is coming next, so nobody loses messages by mistake.");
+};
+const bar=$("bar"),input=$("input");
+const wrap=document.createElement("div");wrap.id="inputWrap";
+wrap.innerHTML='<button id="emojiBtn">😀</button>';
+bar.insertBefore(wrap,input);
+wrap.appendChild(input);
+const clip=document.createElement("button");clip.textContent="📎";
+const cam2=document.createElement("button");cam2.textContent="📷";
+wrap.appendChild(clip);wrap.appendChild(cam2);
+clip.onclick=()=>$("chatFile").click();
+cam2.onclick=()=>$("chatFile").click();
+const emojiRow=document.createElement("div");emojiRow.id="emojiRow";
+"😀😂😍🥰😎😭🙏👍❤️🔥🎉😴🤔👏💯".split("").forEach(e=>{
+ const s=document.createElement("span");s.textContent=e;
+ s.onclick=()=>{input.value+=e;input.focus();input.dispatchEvent(new Event("input"))};
+ emojiRow.appendChild(s);
+});
+$("room").insertBefore(emojiRow,bar);
+$("emojiBtn").onclick=()=>emojiRow.style.display=emojiRow.style.display==="block"?"none":"block";
+function toggleSend(){
+ const has=input.value.trim().length>0;
+ $("send").style.display=has?"block":"none";
+ $("mic").style.display=has?"none":"block";
+ cam2.style.display=has?"none":"block";
+}
+input.addEventListener("input",toggleSend);
+toggleSend();
+openRoom=function(id,title,parts,other){
+ chatId=id;chatParts=parts;chatOther=other;
+ show("room");
+ $("rName").textContent=title;
+ setAvatar($("rAvatar"),other?users[other]:{name:title});
+ updateRoomSub();
+ db.collection("chats").doc(id).update({["unread."+me.uid]:0}).catch(()=>{});
+ if(unsub)unsub();
+ unsub=db.collection("chats").doc(id).collection("messages").orderBy("time").onSnapshot(s=>{
+  const box=$("msgs");box.innerHTML="";
+  const chip=document.createElement("div");chip.className="dateChip";
+  chip.textContent=new Date().toLocaleDateString([],{weekday:"long",day:"numeric",month:"long",year:"numeric"});
+  box.appendChild(chip);
+  const enc=document.createElement("div");enc.className="enc";
+  enc.textContent="🔒 Messages are private between you and the people in this chat. Only they can read them.";
+  box.appendChild(enc);
+  s.forEach(d=>{
+   const m=d.data(),div=document.createElement("div");
+   div.className="msg "+(m.from===me.uid?"me":"them");
+   if(m.from!==me.uid&&parts.length>2){
+    const sn=document.createElement("div");sn.className="sender";
+    sn.textContent=m.fromName||"";div.appendChild(sn);
+   }
+   if(m.image){const i=document.createElement("img");i.className="pic";i.src=m.image;div.appendChild(i)}
+   else if(m.audio){const a=document.createElement("audio");a.controls=true;a.src=m.audio;div.appendChild(a)}
+   else div.appendChild(document.createTextNode(m.text||""));
+   const meta=document.createElement("div");meta.className="tick";
+   let t="";
+   if(m.time&&m.time.toDate)t=m.time.toDate().toLocaleTimeString([],{hour:"numeric",minute:"2-digit"});
+   if(m.from===me.uid){
+    const readBy=m.readBy||[];
+    if(parts.length>2){
+     if(readBy.length)meta.classList.add("read");
+     meta.textContent=t+" "+(readBy.length?"✓✓ "+readBy.length:"✓");
+    }else{
+     const read=other&&readBy.includes(other);
+     if(read)meta.classList.add("read");
+     meta.textContent=t+" "+(read?"✓✓":"✓");
+    }
+   }else{
+    meta.textContent=t;
+    if(!(m.readBy||[]).includes(me.uid))
+     d.ref.update({readBy:firebase.firestore.FieldValue.arrayUnion(me.uid)}).catch(()=>{});
+   }
+   div.appendChild(meta);
+   box.appendChild(div);
+  });
+  box.scrollTop=box.scrollHeight;
+ });
+};
+</script>
 </body>
 </html>
