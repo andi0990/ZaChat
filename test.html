@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="ha">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ZaChat</title>
+<style>
+*{box-sizing:border-box;font-family:sans-serif}
+body{margin:0;background:#ece5dd;height:100vh}
+.hidden{display:none!important}
+#auth{max-width:360px;margin:40px auto;background:#fff;padding:24px;border-radius:12px}
+#auth h1{color:#075e54;text-align:center}
+input{width:100%;padding:12px;margin:6px 0;border:1px solid #ccc;border-radius:8px}
+button{width:100%;padding:12px;margin:6px 0;border:0;border-radius:8px;background:#128c7e;color:#fff;font-size:16px}
+button.alt{background:#fff;color:#333;border:1px solid #ccc}
+#app{display:flex;height:100vh}
+#side{width:35%;background:#fff;border-right:1px solid #ddd;overflow:auto}
+#side header,#chat header{background:#075e54;color:#fff;padding:14px;font-weight:bold}
+.user{padding:14px;border-bottom:1px solid #eee;cursor:pointer}
+.user:hover{background:#f5f5f5}
+#chat{flex:1;display:flex;flex-direction:column}
+#msgs{flex:1;overflow:auto;padding:14px}
+.msg{max-width:75%;padding:9px 12px;margin:6px 0;border-radius:10px;background:#fff;width:fit-content}
+.me{background:#dcf8c6;margin-left:auto}
+#send{display:flex;gap:8px;padding:10px;background:#f0f0f0}
+#send input{margin:0}
+#send button{width:90px;margin:0}
+@media(max-width:700px){#side{width:42%}}
+</style>
+</head>
+<body>
+
+<div id="auth">
+  <h1>ZaChat</h1>
+  <input id="name" placeholder="Sunanka">
+  <input id="email" type="email" placeholder="Email">
+  <input id="pass" type="password" placeholder="Password">
+  <button onclick="register()">Yi Rajista</button>
+  <button onclick="login()">Shiga</button>
+  <button class="alt" onclick="googleLogin()">Shiga da Google</button>
+  <p id="err" style="color:red"></p>
+</div>
+
+<div id="app" class="hidden">
+  <div id="side">
+    <header>ZaChat <span style="float:right;cursor:pointer" onclick="logout()">Fita</span></header>
+    <div id="users"></div>
+  </div>
+  <div id="chat">
+    <header id="chatTitle">Zabi mutum</header>
+    <div id="msgs"></div>
+    <div id="send">
+      <input id="text" placeholder="Rubuta sako..." onkeydown="if(event.key==='Enter')sendMsg()">
+      <button onclick="sendMsg()">Aika</button>
+    </div>
+  </div>
+</div>
+
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script>
+const firebaseConfig = {
+  apiKey: "AIzaSyAlhhL0MQsF83iMWD-m6dlASAZafJpQ5IE",
+  authDomain: "zachat-8e0db.firebaseapp.com",
+  projectId: "zachat-8e0db",
+  storageBucket: "zachat-8e0db.firebasestorage.app",
+  messagingSenderId: "349029197732",
+  appId: "1:349029197732:web:34f4099347c1ae2cbdc331"
+};
+firebase.initializeApp(firebaseConfig);
+const auth = firebase.auth();
+const db = firebase.firestore();
+let me = null, chatId = null, unsub = null;
+const $ = id => document.getElementById(id);
+
+async function saveUser(user, name){
+  await db.collection("users").doc(user.uid).set({
+    name: name || user.displayName || user.email.split("@")[0],
+    email: user.email
+  }, {merge:true});
+}
+async function register(){
+  try{
+    const r = await auth.createUserWithEmailAndPassword($("email").value, $("pass").value);
+    await saveUser(r.user, $("name").value);
+  }catch(e){ $("err").textContent = e.message; }
+}
+async function login(){
+  try{ await auth.signInWithEmailAndPassword($("email").value, $("pass").value); }
+  catch(e){ $("err").textContent = e.message; }
+}
+async function googleLogin(){
+  try{
+    const r = await auth.signInWithPopup(new firebase.auth.GoogleAuthProvider());
+    await saveUser(r.user);
+  }catch(e){ $("err").textContent = e.message; }
+}
+function logout(){ auth.signOut(); }
+
+auth.onAuthStateChanged(async user => {
+  me = user;
+  $("auth").classList.toggle("hidden", !!user);
+  $("app").classList.toggle("hidden", !user);
+  if(!user) return;
+  await saveUser(user, $("name").value);
+  db.collection("users").onSnapshot(snap => {
+    $("users").innerHTML = "";
+    snap.forEach(doc => {
+      if(doc.id === me.uid) return;
+      const d = document.createElement("div");
+      d.className = "user";
+      d.textContent = doc.data().name;
+      d.onclick = () => openChat(doc.id, doc.data().name);
+      $("users").appendChild(d);
+    });
+  });
+});
+
+function openChat(otherId, otherName){
+  chatId = [me.uid, otherId].sort().join("_");
+  $("chatTitle").textContent = otherName;
+  if(unsub) unsub();
+  unsub = db.collection("chats").doc(chatId).collection("messages")
+    .orderBy("time")
+    .onSnapshot(snap => {
+      $("msgs").innerHTML = "";
+      snap.forEach(doc => {
+        const m = doc.data();
+        const d = document.createElement("div");
+        d.className = "msg" + (m.from === me.uid ? " me" : "");
+        d.textContent = m.text;
+        $("msgs").appendChild(d);
+      });
+      $("msgs").scrollTop = $("msgs").scrollHeight;
+    });
+}
+
+async function sendMsg(){
+  const text = $("text").value.trim();
+  if(!text || !chatId) return;
+  $("text").value = "";
+  await db.collection("chats").doc(chatId).collection("messages").add({
+    text: text,
+    from: me.uid,
+    time: firebase.firestore.FieldValue.serverTimestamp()
+  });
+}
+</script>
+</body>
+</html>
