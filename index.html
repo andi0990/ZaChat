@@ -1120,5 +1120,96 @@ setInterval(()=>{
   });
 },300);
 </script>
+<div id="zcProfile" style="display:none;position:fixed;inset:0;background:#0b141a;color:#fff;z-index:99999;overflow:auto;font-family:sans-serif">
+  <div style="padding:16px;font-size:22px"><span id="zcBack" style="cursor:pointer">←</span></div>
+  <div style="text-align:center;padding:10px">
+    <div id="zcAvatar" style="width:130px;height:130px;border-radius:50%;background:#123a4a;border:3px solid #00c2d1;margin:auto;display:flex;align-items:center;justify-content:center;font-size:56px">A</div>
+    <h2 id="zcName" style="margin:14px 0 4px">Name</h2>
+    <div id="zcNumber" style="color:#9fb3bd;font-size:17px"></div>
+    <div style="display:flex;justify-content:center;gap:14px;margin:22px 0">
+      <div style="background:#12242e;border-radius:14px;padding:12px 22px">📞<br>Audio</div>
+      <div style="background:#12242e;border-radius:14px;padding:12px 22px">🎥<br>Video</div>
+      <div style="background:#12242e;border-radius:14px;padding:12px 22px">🔍<br>Search</div>
+    </div>
+  </div>
+  <div style="background:#12242e;margin:12px;border-radius:14px;padding:16px">
+    <div style="color:#9fb3bd;font-size:13px">About</div>
+    <div id="zcAbout" style="font-size:17px;margin-top:4px">Hey there! I am using ZaChat.</div>
+    <hr style="border-color:#23404e">
+    <div style="color:#9fb3bd;font-size:13px">Phone</div>
+    <div id="zcPhone" style="font-size:17px;margin-top:4px"></div>
+  </div>
+  <div style="background:#12242e;margin:12px;border-radius:14px;padding:16px;font-size:17px;line-height:2.2">
+    🖼️ Media, links and docs<br>🔕 Mute notifications<br>⏰ Disappearing messages<br>🔒 Encryption
+  </div>
+  <div style="background:#12242e;margin:12px;border-radius:14px;padding:16px;font-size:17px;line-height:2.2;color:#ff6b6b">
+    🚫 Block<br>⚠️ Report
+  </div>
+</div>
+<script>
+function zcFindInfo(name){
+  let info={number:"",about:""};
+  try{
+    for(let i=0;i<localStorage.length;i++){
+      const v=localStorage.getItem(localStorage.key(i))||"";
+      if(!v.toLowerCase().includes(name.toLowerCase()))continue;
+      const phone=v.match(/(\+?\d[\d\s-]{8,}\d)/);
+      if(phone)info.number=phone[1].trim();
+      const about=v.match(/"about"\s*:\s*"([^"]+)"/i);
+      if(about)info.about=about[1];
+    }
+  }catch(e){}
+  return info;
+}
+document.addEventListener("click",e=>{
+  if(e.clientY>150||e.clientX<55||e.clientX>innerWidth*0.68)return;
+  if(document.getElementById("zcProfile").style.display==="block")return;
+  let name="";
+  document.querySelectorAll("*").forEach(el=>{
+    const r=el.getBoundingClientRect();
+    if(el.children.length===0&&r.top>40&&r.top<150&&r.left>55&&
+       el.textContent.trim().length>1&&el.offsetParent!==null){
+      if(el.textContent.trim().length>name.length)name=el.textContent.trim();
+    }
+  });
+  if(!name||name==="ZaChat")return;
+  const info=zcFindInfo(name);
+  document.getElementById("zcName").textContent=name;
+  document.getElementById("zcAvatar").textContent=name[0].toUpperCase();
+  document.getElementById("zcNumber").textContent=info.number||"ZaChat user";
+  document.getElementById("zcPhone").textContent=info.number||"Ba a saka number ba tukuna";
+  if(info.about)document.getElementById("zcAbout").textContent=info.about;
+  document.getElementById("zcProfile").style.display="block";
+},true);
+document.getElementById("zcBack").onclick=()=>{
+  document.getElementById("zcProfile").style.display="none";
+};
+setInterval(()=>{
+  const inChat=[...document.querySelectorAll("*")].some(el=>
+    el.offsetParent!==null&&
+    (el.textContent.includes("Messages are private")||
+     (el.children.length===0&&el.textContent.trim()==="Select contact")));
+  document.querySelectorAll("button,div,a").forEach(el=>{
+    const r=el.getBoundingClientRect();
+    const pos=getComputedStyle(el).position;
+    if((pos==="fixed"||pos==="absolute")&&
+       r.width>=40&&r.width<=110&&r.height>=40&&r.height<=110&&
+       r.left>innerWidth*0.65&&r.top>innerHeight*0.5){
+      if(inChat){el.style.setProperty("display","none","important");el.dataset.zcFab="1";}
+      else if(el.dataset.zcFab){el.style.removeProperty("display");delete el.dataset.zcFab;}
+    }
+  });
+  const nav=[...document.querySelectorAll("*")].find(el=>{
+    const t=el.textContent;
+    return t.includes("Chats")&&t.includes("Updates")&&
+           t.includes("Communities")&&t.includes("Calls")&&
+           el.querySelectorAll("*").length<25;
+  });
+  if(nav){
+    if(inChat)nav.style.setProperty("display","none","important");
+    else nav.style.removeProperty("display");
+  }
+},300);
+</script>
 </body>
 </html>
