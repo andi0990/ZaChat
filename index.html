@@ -1211,5 +1211,124 @@ setInterval(()=>{
   }
 },300);
 </script>
+<div id="zcMenu" style="display:none;position:fixed;top:70px;right:12px;background:#1f2c34;color:#fff;border-radius:14px;padding:8px 0;z-index:99998;width:230px;font-family:sans-serif;font-size:17px;box-shadow:0 4px 20px #000">
+  <div style="padding:13px 20px">New group</div>
+  <div style="padding:13px 20px">New broadcast</div>
+  <div style="padding:13px 20px">Linked devices</div>
+  <div style="padding:13px 20px">Starred</div>
+  <div style="padding:13px 20px">Read all</div>
+  <div style="padding:13px 20px">Events</div>
+  <div id="zcOpenSettings" style="padding:13px 20px;cursor:pointer">Settings</div>
+  <div style="padding:13px 20px">Switch account</div>
+</div>
+
+<div id="zcSettings" style="display:none;position:fixed;inset:0;background:#0b141a;color:#fff;z-index:99999;overflow:auto;font-family:sans-serif">
+  <div style="display:flex;justify-content:space-between;padding:18px;font-size:22px">
+    <span id="zcSetBack" style="cursor:pointer">←</span><span>🔍 &nbsp; 📷</span>
+  </div>
+  <div id="zcMyHead" style="text-align:center;cursor:pointer;padding:6px">
+    <img id="zcMyPic" style="width:110px;height:110px;border-radius:50%;object-fit:cover;background:#123a4a;display:none;margin:auto">
+    <div id="zcMyLetter" style="width:110px;height:110px;border-radius:50%;background:#123a4a;border:3px solid #00c2d1;margin:auto;display:flex;align-items:center;justify-content:center;font-size:48px">U</div>
+    <h2 id="zcMyName" style="margin:12px 0 2px"></h2>
+    <div id="zcMyUser" style="color:#9fb3bd"></div>
+    <div id="zcMyAbout" style="color:#9fb3bd;margin-top:6px"></div>
+  </div>
+  <div id="zcSetList" style="font-size:17px;line-height:1.35"></div>
+</div>
+
+<div id="zcMyProfile" style="display:none;position:fixed;inset:0;background:#0b141a;color:#fff;z-index:100000;overflow:auto;font-family:sans-serif">
+  <div style="padding:18px;font-size:20px"><span id="zcProfBack" style="cursor:pointer">←</span> &nbsp; Profile</div>
+  <div style="text-align:center">
+    <img id="zcProfPic" style="width:150px;height:150px;border-radius:50%;object-fit:cover;background:#123a4a;display:none;margin:auto">
+    <div id="zcProfLetter" style="width:150px;height:150px;border-radius:50%;background:#123a4a;border:3px solid #00c2d1;margin:auto;display:flex;align-items:center;justify-content:center;font-size:64px">U</div>
+    <div id="zcChangePic" style="background:#00a884;width:46px;height:46px;border-radius:50%;margin:-46px auto 0 58%;display:flex;align-items:center;justify-content:center;font-size:22px;cursor:pointer;position:relative">📷</div>
+    <input type="file" id="zcPicInput" accept="image/*" style="display:none">
+  </div>
+  <div id="zcProfList" style="margin-top:26px;font-size:17px"></div>
+</div>
+
+<script>
+let zcMe=JSON.parse(localStorage.getItem("zc_myprofile")||"null")||
+ {name:"Usama_Andi_Idris",username:"@alaji_andi_",about:"",phone:"",links:"Facebook",pic:""};
+function zcSaveMe(){localStorage.setItem("zc_myprofile",JSON.stringify(zcMe));zcRenderMe();}
+function zcRow(icon,title,sub){
+ return `<div style="display:flex;gap:20px;padding:16px 22px;cursor:pointer" onclick="alert('${title}')">
+ <div style="font-size:22px;width:28px;text-align:center">${icon}</div>
+ <div>${title}<div style="color:#9fb3bd;font-size:14px">${sub}</div></div></div>`;}
+function zcRenderMe(){
+ document.getElementById("zcMyName").textContent=zcMe.name;
+ document.getElementById("zcMyUser").textContent=zcMe.username;
+ document.getElementById("zcMyAbout").textContent=zcMe.about;
+ document.getElementById("zcMyLetter").textContent=(zcMe.name[0]||"U").toUpperCase();
+ document.getElementById("zcProfLetter").textContent=(zcMe.name[0]||"U").toUpperCase();
+ ["zcMyPic","zcProfPic"].forEach(id=>{
+   const img=document.getElementById(id);
+   if(zcMe.pic){img.src=zcMe.pic;img.style.display="block";}
+   else img.style.display="none";
+ });
+ document.getElementById("zcMyLetter").style.display=zcMe.pic?"none":"flex";
+ document.getElementById("zcProfLetter").style.display=zcMe.pic?"none":"flex";
+ document.getElementById("zcSetList").innerHTML=
+  zcRow("💎","Subscriptions","Explore premium benefits")+
+  zcRow("💻","Linked devices","Use ZaChat on other devices")+
+  zcRow("🛡️","Account","Security notifications, change number")+
+  zcRow("🔒","Privacy","Blocked accounts, disappearing messages")+
+  zcRow("📋","Lists","Manage people and groups")+
+  zcRow("💬","Chats","Chat history, backup")+
+  zcRow("🎨","Appearance","Chat theme, app icon, app theme")+
+  zcRow("📅","Events","View and manage events")+
+  zcRow("🔔","Notifications","Message, group & call tones")+
+  zcRow("💾","Storage and data","Network usage, auto-download")+
+  zcRow("👨‍👩‍👧","Parental controls","Settings for your family")+
+  zcRow("♿","Accessibility","Increase contrast, animation")+
+  zcRow("🌐","App language","English (device's language)")+
+  zcRow("❓","Help and feedback","Help Center, contact us, privacy policy")+
+  zcRow("👥","Invite a friend","")+
+  zcRow("⬆️","App updates","")+
+  zcRow("🚪","Log out","");
+ const fields=[["👤","Name","name"],["ℹ️","About","about"],
+  ["@","Username","username"],["📞","Phone","phone"],["🔗","Links","links"]];
+ document.getElementById("zcProfList").innerHTML=fields.map(f=>
+  `<div style="display:flex;gap:20px;padding:16px 22px;cursor:pointer" data-zcfield="${f[2]}">
+   <div style="width:28px;text-align:center">${f[0]}</div>
+   <div><div style="color:#9fb3bd;font-size:14px">${f[1]}</div>
+   <div>${zcMe[f[2]]||"Tap to add"}</div></div>
+   <div style="margin-left:auto">✏️</div></div>`).join("");
+ document.querySelectorAll("[data-zcfield]").forEach(el=>{
+  el.onclick=()=>{
+   const k=el.dataset.zcfield;
+   const v=prompt("Your "+k,zcMe[k]||"");
+   if(v!==null){zcMe[k]=v;zcSaveMe();}
+  };
+ });
+}
+zcRenderMe();
+document.addEventListener("click",e=>{
+ const menu=document.getElementById("zcMenu");
+ if(e.clientY<150&&e.clientX>innerWidth*0.86&&
+    document.getElementById("zcSettings").style.display!=="block"){
+   e.stopPropagation();e.preventDefault();
+   menu.style.display=menu.style.display==="block"?"none":"block";
+ }else if(!menu.contains(e.target))menu.style.display="none";
+},true);
+document.getElementById("zcOpenSettings").onclick=()=>{
+ document.getElementById("zcMenu").style.display="none";
+ document.getElementById("zcSettings").style.display="block";
+};
+document.getElementById("zcSetBack").onclick=()=>
+ document.getElementById("zcSettings").style.display="none";
+document.getElementById("zcMyHead").onclick=()=>
+ document.getElementById("zcMyProfile").style.display="block";
+document.getElementById("zcProfBack").onclick=()=>
+ document.getElementById("zcMyProfile").style.display="none";
+document.getElementById("zcChangePic").onclick=()=>
+ document.getElementById("zcPicInput").click();
+document.getElementById("zcPicInput").onchange=e=>{
+ const file=e.target.files[0];if(!file)return;
+ const reader=new FileReader();
+ reader.onload=()=>{zcMe.pic=reader.result;zcSaveMe();};
+ reader.readAsDataURL(file);
+};
+</script>
 </body>
 </html>
