@@ -1405,5 +1405,24 @@ setInterval(()=>{
   }
 },300);
 </script>
+<script>
+document.addEventListener("click",e=>{
+  const onSelect=[...document.querySelectorAll("*")].some(el=>
+    el.children.length===0&&el.textContent.trim()==="Select contact"&&
+    el.offsetParent!==null);
+  if(!onSelect)return;
+  if(e.clientY<150&&e.clientX>innerWidth*0.8){
+    setTimeout(()=>{
+      const menu=document.getElementById("zcMenu");
+      if(menu)menu.style.display="none";
+      const bar=document.getElementById("zcSearchBar");
+      if(bar){
+        bar.style.display="flex";
+        document.getElementById("zcSearchInput").focus();
+      }
+    },60);
+  }
+},true);
+</script>
 </body>
 </html>
