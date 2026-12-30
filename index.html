@@ -1092,5 +1092,33 @@ setInterval(()=>{
   }
 },300);
 </script>
+<script>
+setInterval(()=>{
+  const onSelect=[...document.querySelectorAll("*")].some(el=>
+    el.children.length===0&&el.textContent.trim()==="Select contact"&&
+    el.offsetParent!==null);
+  if(!onSelect)return;
+  document.querySelectorAll("button,div,a").forEach(el=>{
+    const r=el.getBoundingClientRect();
+    const pos=getComputedStyle(el).position;
+    if((pos==="fixed"||pos==="absolute")&&
+       r.width>=40&&r.width<=100&&r.height>=40&&r.height<=100&&
+       r.left>innerWidth*0.65&&r.top>innerHeight*0.55){
+      el.style.setProperty("display","none","important");
+      el.dataset.hiddenFab="1";
+    }
+  });
+},300);
+setInterval(()=>{
+  const onSelect=[...document.querySelectorAll("*")].some(el=>
+    el.children.length===0&&el.textContent.trim()==="Select contact"&&
+    el.offsetParent!==null);
+  if(onSelect)return;
+  document.querySelectorAll("[data-hidden-fab]").forEach(el=>{
+    el.style.removeProperty("display");
+    delete el.dataset.hiddenFab;
+  });
+},300);
+</script>
 </body>
 </html>
