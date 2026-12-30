@@ -1066,5 +1066,31 @@ openRoom=function(id,title,parts,other){
   },300);
 })();
 </script>
+<script>
+setInterval(()=>{
+  const onSelect=[...document.querySelectorAll("*")].some(el=>
+    el.children.length===0&&el.textContent.trim()==="Select contact"&&
+    el.offsetParent!==null);
+  document.querySelectorAll("*").forEach(el=>{
+    if(el.textContent.trim()==="+"&&el.children.length<=1){
+      let box=el;
+      while(box&&getComputedStyle(box).position!=="fixed")box=box.parentElement;
+      const target=box||el;
+      if(onSelect)target.style.setProperty("display","none","important");
+      else target.style.removeProperty("display");
+    }
+  });
+  const nav=[...document.querySelectorAll("*")].find(el=>{
+    const t=el.textContent;
+    return t.includes("Chats")&&t.includes("Updates")&&
+           t.includes("Communities")&&t.includes("Calls")&&
+           el.querySelectorAll("*").length<25;
+  });
+  if(nav){
+    if(onSelect)nav.style.setProperty("display","none","important");
+    else nav.style.removeProperty("display");
+  }
+},300);
+</script>
 </body>
 </html>
